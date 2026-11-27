@@ -63,7 +63,7 @@ export function ActivePage() {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <div className="font-semibold truncate">{s.application_name}</div>
+                      <div className="font-semibold truncate">{s.application_name ?? s.keyword ?? t('offers.installTask')}</div>
                       {s.keyword && <div className="text-xs text-muted-foreground truncate">{s.keyword}</div>}
                       <CoinAmount value={s.reward_snapshot} className="text-brand-green text-sm" />
                     </div>

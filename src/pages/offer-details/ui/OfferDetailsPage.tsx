@@ -108,7 +108,7 @@ export function OfferDetailsPage() {
             </div>
           )}
           <div className="min-w-0">
-            <div className="font-bold text-lg truncate">{offer.application_name}</div>
+            <div className="font-bold text-lg truncate">{offer.application_name ?? offer.keyword ?? t('offers.installTask')}</div>
             <div className="text-xs text-muted-foreground">{storeName(offer.store)}</div>
           </div>
           <CoinAmount value={offer.price} className="ml-auto text-brand-green font-bold text-lg" />
@@ -191,7 +191,7 @@ function OfferFlow({
     if (offer.keyword) navigator.clipboard?.writeText(offer.keyword)
     setCopied(true)
     try {
-      if (!execution) await start({ campaignId }).unwrap()
+      if (!execution) await start({ campaignId, keywordId: offer.keyword_id ?? undefined }).unwrap()
       go('store')
     } catch (e) {
       setCopied(false)
@@ -234,9 +234,7 @@ function OfferFlow({
             )}
             {offer.keyword_position != null && (
               <div className="mb-2 text-sm text-brand-green font-medium">
-                {offer.keyword_country
-                  ? t('offer.flow.positionCountry', { n: offer.keyword_position, country: offer.keyword_country })
-                  : t('offer.flow.position', { n: offer.keyword_position })}
+                {t('offer.flow.scrollToPosition', { n: offer.keyword_position })}
               </div>
             )}
             {stage === 'copy' ? (

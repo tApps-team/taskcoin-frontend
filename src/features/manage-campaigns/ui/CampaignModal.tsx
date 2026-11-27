@@ -12,19 +12,28 @@ import {
   type StandardInstruction,
 } from '@/entities/standard-instruction'
 import { getErrorMessage } from '@/shared/lib/errors'
+import { formatDate } from '@/shared/lib/format'
 import { Button, Input, Label, Modal, SimpleSelect, Textarea } from '@/shared/ui'
 import { STORE_OPTIONS, storePlatform } from '@/shared/lib/store'
-import type { Store } from '@/shared/api/types'
+import type { Keyword, Store } from '@/shared/api/types'
 import { PercentSliders } from './PercentSliders'
 
-interface KeywordRow {
-  keyword: string
-  percent: number
-  position: number | null
-  autoPosition?: number | null
+interface KeywordRow extends Pick<Keyword, 'keyword' | 'percent' | 'position'> {
+  autoPosition?: Keyword['auto_position']
+  autoPositionAt?: Keyword['auto_position_at']
+  autoPositionStatus?: Keyword['auto_position_status']
 }
 
 const STARS = [4, 5]
+
+function distributeKeywordPercents(rows: KeywordRow[]): KeywordRow[] {
+  if (!rows.length) return rows
+  const even = Math.floor(100 / rows.length)
+  return rows.map((row, index) => ({
+    ...row,
+    percent: index === rows.length - 1 ? 100 - even * (rows.length - 1) : even,
+  }))
+}
 
 // Legacy campaigns were created while 1-3★ were still on offer. The form no
 // longer shows those stars, so their percent has to go somewhere: scale the
@@ -80,10 +89,26 @@ function nextDays(n: number): string[] {
   return out
 }
 
-function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function Check({
+  label,
+  checked,
+  onChange,
+  disabled = false,
+}: {
+  label: string
+  checked: boolean
+  onChange: (v: boolean) => void
+  disabled?: boolean
+}) {
   return (
-    <label className="flex items-center gap-2 text-sm cursor-pointer">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4 accent-brand-green" />
+    <label className={`flex items-center gap-2 text-sm ${disabled ? 'opacity-50' : 'cursor-pointer'}`}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+        className="size-4 accent-brand-green"
+      />
       {label}
     </label>
   )
@@ -184,6 +209,7 @@ export function CampaignModal({ campaign, onClose }: { campaign?: Campaign | nul
   const [requiresOpen, setRequiresOpen] = useState(campaign?.requires_open ?? true)
   const [requiresRating, setRequiresRating] = useState(campaign?.requires_rating ?? false)
   const [requiresReview, setRequiresReview] = useState(campaign?.requires_review ?? false)
+  const [showApplicationName, setShowApplicationName] = useState(campaign?.show_application_name ?? true)
   const [ratingWeights, setRatingWeights] = useState<Record<string, number>>(() =>
     normalizeRatingWeights(campaign?.rating_weights),
   )
@@ -210,27 +236,28 @@ export function CampaignModal({ campaign, onClose }: { campaign?: Campaign | nul
       percent: k.percent,
       position: k.position,
       autoPosition: k.auto_position,
+      autoPositionAt: k.auto_position_at,
+      autoPositionStatus: k.auto_position_status,
     })) || [],
   )
   const [error, setError] = useState('')
+  const hasKeywords = keywords.some((row) => row.keyword.trim())
+
+  const setKeywordRows = (rows: KeywordRow[]) => {
+    setKeywords(rows)
+    if (!rows.some((row) => row.keyword.trim())) setShowApplicationName(true)
+  }
 
   const setKw = (i: number, patch: Partial<KeywordRow>) =>
-    setKeywords((rows) => rows.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
+    setKeywordRows(keywords.map((row, index) => (index === i ? { ...row, ...patch } : row)))
 
   const addKeyword = () =>
-    setKeywords((rows) => {
-      const next = [...rows, { keyword: '', percent: 0, position: null }]
-      const even = Math.floor(100 / next.length)
-      return next.map((r, i) => ({ ...r, percent: i === next.length - 1 ? 100 - even * (next.length - 1) : even }))
-    })
+    setKeywordRows(
+      distributeKeywordPercents([...keywords, { keyword: '', percent: 0, position: null }]),
+    )
 
   const removeKeyword = (i: number) =>
-    setKeywords((rows) => {
-      const next = rows.filter((_, idx) => idx !== i)
-      if (next.length === 0) return next
-      const even = Math.floor(100 / next.length)
-      return next.map((r, idx) => ({ ...r, percent: idx === next.length - 1 ? 100 - even * (next.length - 1) : even }))
-    })
+    setKeywordRows(distributeKeywordPercents(keywords.filter((_, index) => index !== i)))
 
   // Scheduled daily limit
   const scheduleDays = Object.keys(schedule).sort()
@@ -315,6 +342,7 @@ export function CampaignModal({ campaign, onClose }: { campaign?: Campaign | nul
       requires_open: requiresOpen,
       requires_rating: rating,
       requires_review: review,
+      show_application_name: showApplicationName,
       rating_weights: rating ? ratingWeights : {},
       use_standard_instruction: useStandard,
       instruction_text: useStandard ? null : instructionText || null,
@@ -434,6 +462,18 @@ export function CampaignModal({ campaign, onClose }: { campaign?: Campaign | nul
           <Input value={countries} onChange={(e) => setCountries(e.target.value)} placeholder="RU, BY (пусто = все)" />
         </div>
 
+        <div className="space-y-1">
+          <Check
+            label={t('admin.campaigns.showApplicationName')}
+            checked={showApplicationName}
+            onChange={setShowApplicationName}
+            disabled={showApplicationName && !hasKeywords}
+          />
+          {!hasKeywords && (
+            <p className="text-xs text-muted-foreground pl-6">{t('admin.campaigns.showApplicationNameHint')}</p>
+          )}
+        </div>
+
         {/* Repeat installs: off = one approved task per user, forever. */}
         <div className="space-y-2 border-t border-ink/10 pt-3">
           <Check
@@ -549,9 +589,25 @@ export function CampaignModal({ campaign, onClose }: { campaign?: Campaign | nul
                   <X className="size-4" />
                 </Button>
               </div>
-              {k.autoPosition != null && (
+              {k.position != null && (
                 <p className="text-xs text-muted-foreground pl-1">
-                  {t('admin.campaigns.autoPosition', { n: k.autoPosition })}
+                  {t('admin.campaigns.manualPosition', { n: k.position })}
+                </p>
+              )}
+              {k.autoPositionStatus === 'not_ranked' ? (
+                <p className="text-xs text-muted-foreground pl-1">
+                  {t('admin.campaigns.notRanked')} · {formatDate(k.autoPositionAt)}
+                </p>
+              ) : (
+                k.autoPosition != null && (
+                  <p className="text-xs text-muted-foreground pl-1">
+                    {t('admin.campaigns.autoPosition', { n: k.autoPosition })} · {formatDate(k.autoPositionAt)}
+                  </p>
+                )
+              )}
+              {k.autoPositionStatus !== 'not_ranked' && (k.autoPosition != null || k.position != null) && (
+                <p className="text-xs text-muted-foreground pl-1">
+                  {t('admin.campaigns.effectivePosition', { n: k.autoPosition ?? k.position })}
                 </p>
               )}
             </div>

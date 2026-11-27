@@ -84,6 +84,7 @@ export interface Keyword {
   position: number | null
   auto_position: number | null
   auto_position_at: string | null
+  auto_position_status: 'ranked' | 'not_ranked' | null
 }
 
 export interface CampaignAvailability {
@@ -104,6 +105,7 @@ export interface Campaign {
   requires_rating: boolean
   requires_review: boolean
   rating_weights: Record<string, number>
+  show_application_name: boolean
   use_standard_instruction: boolean
   instruction_text: string | null
   instruction_media_url: string | null
@@ -130,7 +132,8 @@ export interface Campaign {
 // ---- Offers (user feed) ----
 export interface Offer {
   campaign_id: string
-  application_name: string
+  keyword_id: string | null
+  application_name: string | null
   icon_url: string | null
   platform: Platform
   store: Store
@@ -175,7 +178,7 @@ export interface Execution {
   reviewer_comment: string | null
   reward_snapshot: string
   assigned_rating: number | null
-  application_name: string
+  application_name: string | null
   icon_url: string | null
   keyword: string | null
   screenshots: Screenshot[]

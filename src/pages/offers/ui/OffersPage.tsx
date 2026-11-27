@@ -64,7 +64,7 @@ export function OffersPage() {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="font-semibold truncate">{o.application_name}</div>
+                        <div className="font-semibold truncate">{o.application_name ?? o.keyword ?? t('offers.installTask')}</div>
                         {o.keyword && <div className="text-xs text-muted-foreground truncate">{o.keyword}</div>}
                       </div>
                       <CoinAmount value={o.price} className="text-brand-green font-bold" />

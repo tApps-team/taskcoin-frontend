@@ -65,6 +65,10 @@ export function AdminCampaignDetailsPage() {
             <CardContent className="p-5 space-y-2 text-sm">
               <Row label={t('admin.campaigns.store')} value={storeName(c.application.store)} />
               <Row label={t('admin.campaigns.type')} value={c.type} />
+              <Row
+                label={t('admin.campaigns.showApplicationName')}
+                value={c.show_application_name ? t('common.yes') : t('common.no')}
+              />
               <Row label={t('admin.campaigns.hourlyLimit')} value={c.hourly_limit ? String(c.hourly_limit) : '∞'} />
               <Row
                 label={t('admin.campaigns.dailyLimit')}

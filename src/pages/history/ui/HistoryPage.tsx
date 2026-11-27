@@ -73,7 +73,7 @@ export function HistoryPage() {
                 <Card>
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
-                      <div className="font-semibold">{s.keyword || s.application_name}</div>
+                      <div className="font-semibold">{s.keyword ?? s.application_name ?? t('offers.installTask')}</div>
                       <StatusBadge status={s.status} />
                     </div>
                     <div className="flex items-center justify-between mt-1 text-sm">
